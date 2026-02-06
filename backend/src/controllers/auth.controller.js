@@ -9,19 +9,27 @@ exports.register = async (req, res) => {
   const user = await User.createUser(name, email, hash);
 
   delete user.password_hash;
-res.json(user);
-
+  res.json(user);
 };
 
 exports.login = async (req, res) => {
   const { email, password } = req.body;
 
   const user = await User.findByEmail(email);
-  if (!user) return res.status(404).json({ msg: "User not found" });
+  if (!user) {
+    return res.status(404).json({ msg: "User not found" });
+  }
 
   const ok = await bcrypt.compare(password, user.password_hash);
-  if (!ok) return res.status(401).json({ msg: "Invalid password" });
+  if (!ok) {
+    return res.status(401).json({ msg: "Invalid password" });
+  }
 
-  const token = jwt.sign({ id: user.id }, "SECRET_KEY");
+  const token = jwt.sign(
+    { id: user.id },
+    process.env.JWT_SECRET,
+    { expiresIn: "1d" }
+  );
+
   res.json({ token });
 };
